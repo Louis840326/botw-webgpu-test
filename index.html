@@ -1,53 +1,54 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BOTW - Test GPU</title>
+<title>Identification GPU ASUS CM14</title>
 </head>
 <body>
-<h1>Diagnostic GPU ASUS CM14</h1>
+<h1>Identification GPU ASUS CM14</h1>
 <pre id="result">Analyse en cours...</pre>
 
 <script>
 async function test() {
-  const out = [];
-  out.push("=== SYSTEME ===");
-  out.push("Isolation: " + crossOriginIsolated);
-  out.push("SharedArrayBuffer: " +
-    typeof SharedArrayBuffer);
-  out.push("RAM estimée Chrome: " +
-    (navigator.deviceMemory || "Non disponible") + " Go");
+  const lines = [];
 
-  out.push("");
-  out.push("=== GPU WEBGPU ===");
+  lines.push("=== NAVIGATEUR ===");
+  lines.push("WebGPU : " + typeof navigator.gpu);
 
-  try {
-    const adapter = await navigator.gpu.requestAdapter();
+  if (!navigator.gpu) {
+    lines.push("WebGPU indisponible");
+  } else {
+    try {
+      const adapter = await navigator.gpu.requestAdapter();
 
-    if (!adapter) {
-      out.push("Aucun adaptateur");
-    } else {
-      const limits = adapter.limits;
+      if (!adapter) {
+        lines.push("Aucun adaptateur détecté");
+      } else {
+        lines.push("Adaptateur : OUI");
 
-      out.push("GPU détecté: OUI");
-      out.push("Max buffer: " +
-        limits.maxBufferSize);
-      out.push("Max stockage GPU: " +
-        limits.maxStorageBufferBindingSize);
-      out.push("Max texture 2D: " +
-        limits.maxTextureDimension2D);
-      out.push("Stockage partagé de travail: " +
-        limits.maxComputeWorkgroupStorageSize);
-      out.push("Fonctionnalités GPU: " +
-        [...adapter.features].join(", "));
+        if (adapter.info) {
+          lines.push("Fabricant : " + adapter.info.vendor);
+          lines.push("Architecture : " + adapter.info.architecture);
+          lines.push("Appareil : " + adapter.info.device);
+          lines.push("Description : " + adapter.info.description);
+        }
+
+        lines.push("");
+        lines.push("=== LIMITES GPU ===");
+
+        for (const [key, value] of Object.entries(adapter.limits)) {
+          lines.push(key + " : " + value);
+        }
+      }
+    } catch (e) {
+      lines.push("Erreur : " + e.message);
     }
-  } catch (e) {
-    out.push("Erreur: " + e.message);
   }
 
   document.getElementById("result").textContent =
-    out.join("\n");
+    lines.join("\n");
 }
 
 test();
