@@ -1,54 +1,75 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Identification GPU ASUS CM14</title>
+<title>Test limites GPU ASUS CM14</title>
 </head>
 <body>
-<h1>Identification GPU ASUS CM14</h1>
-<pre id="result">Analyse en cours...</pre>
+<h1>Diagnostic limites GPU</h1>
+<pre id="result">Test en cours...</pre>
 
 <script>
 async function test() {
+  const output = document.getElementById("result");
   const lines = [];
 
-  lines.push("=== NAVIGATEUR ===");
-  lines.push("WebGPU : " + typeof navigator.gpu);
+  try {
+    lines.push("=== DEMARRAGE ===");
 
-  if (!navigator.gpu) {
-    lines.push("WebGPU indisponible");
-  } else {
-    try {
-      const adapter = await navigator.gpu.requestAdapter();
-
-      if (!adapter) {
-        lines.push("Aucun adaptateur détecté");
-      } else {
-        lines.push("Adaptateur : OUI");
-
-        if (adapter.info) {
-          lines.push("Fabricant : " + adapter.info.vendor);
-          lines.push("Architecture : " + adapter.info.architecture);
-          lines.push("Appareil : " + adapter.info.device);
-          lines.push("Description : " + adapter.info.description);
-        }
-
-        lines.push("");
-        lines.push("=== LIMITES GPU ===");
-
-        for (const [key, value] of Object.entries(adapter.limits)) {
-          lines.push(key + " : " + value);
-        }
-      }
-    } catch (e) {
-      lines.push("Erreur : " + e.message);
+    if (!navigator.gpu) {
+      throw new Error("WebGPU indisponible");
     }
+
+    lines.push("WebGPU : OK");
+
+    const adapter = await navigator.gpu.requestAdapter();
+
+    if (!adapter) {
+      throw new Error("Aucun adaptateur");
+    }
+
+    lines.push("Adaptateur : OK");
+
+    const limits = adapter.limits;
+
+    lines.push("");
+    lines.push("=== OBJET LIMITS ===");
+    lines.push("Type : " + typeof limits);
+    lines.push("Objet : " + String(limits));
+
+    lines.push("");
+    lines.push("=== NOMBRE DE LIMITES ===");
+
+    const keys = Object.keys(limits);
+
+    lines.push("Nombre : " + keys.length);
+
+    lines.push("");
+    lines.push("=== LIMITES PRINCIPALES ===");
+
+    const important = [
+      "maxTextureDimension2D",
+      "maxBufferSize",
+      "maxStorageBufferBindingSize",
+      "maxComputeWorkgroupSizeX",
+      "maxComputeInvocationsPerWorkgroup",
+      "maxComputeWorkgroupsPerDimension"
+    ];
+
+    for (const key of important) {
+      lines.push(key + " : " + limits[key]);
+    }
+
+    lines.push("");
+    lines.push("=== FIN DU TEST ===");
+
+  } catch (error) {
+    lines.push("ERREUR : " + error.message);
+    lines.push(error.stack || "");
   }
 
-  document.getElementById("result").textContent =
-    lines.join("\n");
+  output.textContent = lines.join("\n");
 }
 
 test();
