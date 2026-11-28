@@ -3,50 +3,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BOTW - Diagnostic ASUS CM14</title>
+<title>BOTW - Test GPU</title>
 </head>
 <body>
-<h1>Diagnostic ASUS CM14</h1>
-<pre id="result">Tests en cours...</pre>
+<h1>Diagnostic GPU ASUS CM14</h1>
+<pre id="result">Analyse en cours...</pre>
 
 <script>
-async function diagnostic() {
-  const lines = [];
-
-  lines.push("=== ISOLATION ===");
-  lines.push("crossOriginIsolated: " + crossOriginIsolated);
-  lines.push("SharedArrayBuffer: " +
+async function test() {
+  const out = [];
+  out.push("=== SYSTEME ===");
+  out.push("Isolation: " + crossOriginIsolated);
+  out.push("SharedArrayBuffer: " +
     typeof SharedArrayBuffer);
+  out.push("RAM estimée Chrome: " +
+    (navigator.deviceMemory || "Non disponible") + " Go");
 
-  lines.push("");
-  lines.push("=== WEBASSEMBLY ===");
-  lines.push("WebAssembly: " + typeof WebAssembly);
-  lines.push("WebAssembly.Memory: " +
-    typeof WebAssembly.Memory);
+  out.push("");
+  out.push("=== GPU WEBGPU ===");
 
-  lines.push("");
-  lines.push("=== WEBGPU ===");
-  lines.push("navigator.gpu: " +
-    typeof navigator.gpu);
+  try {
+    const adapter = await navigator.gpu.requestAdapter();
 
-  if (navigator.gpu) {
-    try {
-      const adapter = await navigator.gpu.requestAdapter();
-      lines.push("Adapter disponible: " + !!adapter);
+    if (!adapter) {
+      out.push("Aucun adaptateur");
+    } else {
+      const limits = adapter.limits;
 
-      if (adapter) {
-        lines.push("Adaptateur WebGPU détecté.");
-      }
-    } catch (e) {
-      lines.push("Erreur WebGPU: " + e.message);
+      out.push("GPU détecté: OUI");
+      out.push("Max buffer: " +
+        limits.maxBufferSize);
+      out.push("Max stockage GPU: " +
+        limits.maxStorageBufferBindingSize);
+      out.push("Max texture 2D: " +
+        limits.maxTextureDimension2D);
+      out.push("Stockage partagé de travail: " +
+        limits.maxComputeWorkgroupStorageSize);
+      out.push("Fonctionnalités GPU: " +
+        [...adapter.features].join(", "));
     }
+  } catch (e) {
+    out.push("Erreur: " + e.message);
   }
 
   document.getElementById("result").textContent =
-    lines.join("\n");
+    out.join("\n");
 }
 
-diagnostic();
+test();
 </script>
 </body>
 </html>
